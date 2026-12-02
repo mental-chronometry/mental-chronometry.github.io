@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2545">
+  <title>Mental Chronometry for Vision-Language Models: Claims of Spatial Simulation Need Controlled Cost Curves</title>
+  <meta name="description" content="A position paper accepted at the AAAI 2027 GSR-VLM workshop. A claim that a vision-language model simulates space should rest on how its reasoning cost changes with a controlled rotation angle, and on tests that rule out narration, retry and direct solution.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mental Chronometry for Vision-Language Models">
+  <meta property="og:description" content="Claims of spatial simulation need controlled cost curves. Four rival accounts, five tests, one claim ladder. AAAI 2027 GSR-VLM workshop.">
+  <meta property="og:image" content="static/images/figure1.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/page.css">
+  <link rel="stylesheet" href="static/css/extras.css">
+  <style>
+    :root {
+      --navy: #0b2545; --blue: #0072B2; --accent: #009E73;
+      --grad: linear-gradient(100deg, #1d3a8a 0%, #0072B2 35%, #009E73 70%, #D55E00 100%);
+      --stripe: linear-gradient(90deg, #0b2545 0 25%, #0072B2 25% 50%, #009E73 50% 75%, #D55E00 75% 100%);
+      --tint: #f1f5fb;
+    }
+    .vb-hero { background: radial-gradient(820px 360px at 8% -10%, rgba(0,114,178,.18), transparent 70%), radial-gradient(760px 340px at 96% 0%, rgba(213,94,0,.14), transparent 70%), radial-gradient(620px 300px at 55% 115%, rgba(0,158,115,.16), transparent 70%), #fff; }
+    .pill.gsr { background: linear-gradient(100deg, #1d3a8a, #0072B2); color: #fff; border: 0; font-weight: 700; }
+    .pill.gsr:hover { color: #fff; filter: brightness(1.1); }
+    .pill.pos { background: #fff4ea; color: #9a4300; border: 1px solid #f3d2b5; font-weight: 700; }
+
+    /* rotating cube teaser */
+    .cube-row { display: flex; justify-content: center; align-items: center; gap: 2.6rem; margin: 1.1rem 0 .2rem; flex-wrap: wrap; }
+    .scene { width: 74px; height: 74px; perspective: 420px; margin: 14px 10px; }
+    .cube { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(30deg); }
+    .cube.spin { animation: spin 6s cubic-bezier(.45,0,.55,1) infinite; }
+    @keyframes spin { 0%,12% { transform: rotateX(-24deg) rotateY(30deg); } 50%,62% { transform: rotateX(-24deg) rotateY(210deg); } 100% { transform: rotateX(-24deg) rotateY(390deg); } }
+    @media (prefers-reduced-motion: reduce) { .cube.spin { animation: none; transform: rotateX(-24deg) rotateY(120deg); } }
+    .face { position: absolute; width: 74px; height: 74px; border: 2px solid rgba(11,37,69,.55); border-radius: 6px; opacity: .92; }
+    .f1 { background: #0072B2; transform: translateZ(37px); } .f2 { background: #56B4E9; transform: rotateY(180deg) translateZ(37px); }
+    .f3 { background: #009E73; transform: rotateY(90deg) translateZ(37px); } .f4 { background: #E69F00; transform: rotateY(-90deg) translateZ(37px); }
+    .f5 { background: #D55E00; transform: rotateX(90deg) translateZ(37px); } .f6 { background: #0b2545; transform: rotateX(-90deg) translateZ(37px); }
+    .cube-q { font-family: 'Google Sans', sans-serif; color: var(--navy); font-size: 1.05rem; max-width: 260px; text-align: left; line-height: 1.35; }
+    .cube-q b { color: #D55E00; }
+
+    /* explorer */
+    .acct-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; font-size: .82rem; color: var(--muted); margin-top: .4rem; }
+    .acct-key span::before { content: ''; display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: var(--c); margin-right: .35rem; vertical-align: 3px; }
+    .acct-key span.d::before { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
+    .illus { display: inline-block; font-size: .72rem; letter-spacing: .6px; text-transform: uppercase; background: #fff4ea; color: #9a4300; border: 1px solid #f3d2b5; border-radius: 999px; padding: .08rem .55rem; margin-left: .4rem; vertical-align: 2px; }
+
+    /* test matrix */
+    .tm { max-width: 880px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 1rem 1.1rem; box-shadow: 0 14px 34px rgba(20,48,77,.10); }
+    .tm table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .tm th { font-family: 'Google Sans', sans-serif; font-size: .82rem; color: var(--muted); font-weight: 600; text-align: center; padding: .3rem; }
+    .tm th:first-child { text-align: left; }
+    .tm td { text-align: center; padding: .5rem .3rem; border-top: 1px solid #edf1f6; font-size: .9rem; }
+    .tm td:first-child { text-align: left; font-family: 'Google Sans', sans-serif; color: var(--navy); font-weight: 600; }
+    .tm tr.row { cursor: pointer; transition: background .2s; }
+    .tm tr.row:hover { background: #f6f9fd; }
+    .tm tr.row.on { background: #eaf3fb; }
+    .tm .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: -3px; transition: transform .3s; }
+    .tm .p { background: #0b2545; } .tm .f { border: 2px solid #0b2545; background: #fff; } .tm .q { color: #8a96a6; font-weight: 700; }
+    .tm tr.on .dot { transform: scale(1.18); }
+    .tm-note { margin-top: .7rem; background: #f6f9fd; border-left: 4px solid var(--blue); border-radius: 8px; padding: .65rem .85rem; font-size: .92rem; color: #3b4756; min-height: 4.2em; }
+    .tm-note b { color: var(--navy); }
+    .tm-key { font-size: .78rem; color: var(--muted); margin-top: .5rem; display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+
+    /* ladder */
+    .ladder { max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 720px) { .ladder { grid-template-columns: 1fr; } }
+    .ld-tests { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: .9rem 1rem; }
+    .ld-tests h3 { font-family: 'Google Sans', sans-serif; font-size: 1rem; color: var(--navy); margin-bottom: .5rem; }
+    .ld-tests label { display: flex; align-items: center; gap: .55rem; padding: .35rem .2rem; font-size: .9rem; color: #3b4756; cursor: pointer; border-radius: 8px; }
+    .ld-tests label:hover { background: #f6f9fd; }
+    .ld-tests input { width: 18px; height: 18px; accent-color: #0072B2; }
+    .ld-presets { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
+    .rungs { display: flex; flex-direction: column-reverse; gap: .5rem; }
+    .rung { border: 2px solid #dde5ef; border-radius: 14px; padding: .6rem .85rem; background: #fff; transition: border-color .35s, background .35s, transform .35s, opacity .35s; opacity: .55; }
+    .rung .lg-n { font-family: 'Google Sans', sans-serif; font-weight: 700; color: var(--muted); font-size: .78rem; letter-spacing: .8px; text-transform: uppercase; }
+    .rung .lg-q { font-family: 'Google Sans', sans-serif; color: var(--navy); font-weight: 600; font-size: .95rem; margin: .1rem 0; }
+    .rung .lg-r { font-size: .8rem; color: var(--muted); }
+    .rung.reached { opacity: 1; border-color: #9cc7e6; background: #f4f9fd; }
+    .rung.top { border-color: #0072B2; background: linear-gradient(135deg, #eaf4fc, #eefaf5); transform: translateX(6px); box-shadow: 0 8px 20px rgba(0,114,178,.15); }
+    .rung.top .lg-n { color: #0072B2; }
+    .never { margin-top: .6rem; font-size: .84rem; color: #9a4300; background: #fff4ea; border: 1px solid #f3d2b5; border-radius: 10px; padding: .45rem .7rem; }
+
+    /* X vs Y */
+    .xy { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 680px) { .xy { grid-template-columns: 1fr; } }
+    .xy .m { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; position: relative; overflow: hidden; }
+    .xy .m::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+    .xy h3 { font-family: 'Google Sans', sans-serif; color: var(--navy); font-size: 1.1rem; margin-bottom: .4rem; }
+    .xy ul { margin: 0; padding: 0; list-style: none; }
+    .xy li { font-size: .9rem; color: #3b4756; padding: .28rem 0 .28rem 1.6rem; position: relative; }
+    .xy li i, .xy li svg { position: absolute; left: 0; top: .42rem; }
+    .xy .verdict { margin-top: .6rem; font-family: 'Google Sans', sans-serif; font-weight: 700; color: var(--c); }
+    .same { text-align: center; max-width: 700px; margin: 0 auto 1rem; font-size: .95rem; color: #3b4756; }
+
+    /* formula */
+    .formula { max-width: 760px; margin: 0 auto; background: #0b2545; color: #e8f0fa; border-radius: 16px; padding: 1rem 1.3rem; font-family: 'Noto Sans', sans-serif; }
+    .formula .eq { font-family: 'Times New Roman', serif; font-size: 1.35rem; text-align: center; margin: .3rem 0 .5rem; letter-spacing: .3px; }
+    .formula .eq i { font-style: italic; }
+    .formula p { font-size: .9rem; color: #c5d3e6; margin: .3rem 0 0; }
+    .formula b { color: #fff; }
+  </style>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+<nav class="vb-nav" aria-label="Sections">
+  <div class="inner">
+    <a class="brand" href="#top">Mental Chronometry</a>
+    <div class="links">
+      <a href="#venue">AAAI-27 GSR-VLM</a>
+      <a href="#tldr">TL;DR</a>
+      <a href="#accounts">Four accounts</a>
+      <a href="#retry">Retry</a>
+      <a href="#tests">Five tests</a>
+      <a href="#ladder">Claim ladder</a>
+      <a href="#contract">Contract</a>
+      <a href="#xy">Two models</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#BibTeX">BibTeX</a>
+      <a href="#team">Team</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero vb-hero" id="top">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <div class="badge-row">
+        <a class="pill gsr" href="https://gsr-vlm.org" target="_blank" rel="noopener"><i class="fas fa-cube"></i> AAAI 2027 &middot; GSR-VLM</a>
+        <span class="pill acc">Accepted</span>
+        <span class="pill pos"><i class="fas fa-bullhorn"></i> Position paper</span>
+      </div>
+      <h1 class="title is-1 publication-title"><span class="grad-text">Mental Chronometry</span> for Vision-Language Models: Claims of Spatial Simulation Need Controlled Cost Curves</h1>
+      <p class="tagline">Accuracy says whether a model reaches the answer. A cost curve, tested against its rivals, says something about the path.</p>
+
+      <div class="publication-authors">
+        <div class="author-list">
+          <span class="author-block"><a href="https://tirtho149.github.io/" target="_blank" rel="noopener">Tirtho Roy</a></span>
+          <span class="author-block"><a href="https://www.linkedin.com/in/ushashi-bhattacharjee/" target="_blank" rel="noopener">Ushashi Bhattacharjee</a></span>
+        </div>
+      </div>
+      <div class="affils">Iowa State University</div>
+
+      <div class="publication-links">
+        <span class="link-block"><a href="https://gsr-vlm.org" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-globe"></i></span><span>Workshop</span></a></span>
+        <span class="link-block"><a class="button is-normal is-rounded is-dark is-soon" aria-disabled="true"><span class="icon"><i class="fas fa-book-open"></i></span><span>OpenReview (soon)</span></a></span>
+        <span class="link-block"><a class="button is-normal is-rounded is-dark is-soon" aria-disabled="true"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Camera-ready (soon)</span></a></span>
+        <span class="link-block"><a href="#BibTeX" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a></span>
+      </div>
+
+      <div class="cube-row" aria-hidden="true">
+        <div class="scene"><div class="cube"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="face f5"></div><div class="face f6"></div></div></div>
+        <div class="scene"><div class="cube spin"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="face f5"></div><div class="face f6"></div></div></div>
+        <div class="cube-q">Same object, rotated. A model says <b>&ldquo;same&rdquo;</b>. Did it rotate anything in between?</div>
+      </div>
+
+      <!-- interactive explorer -->
+      <div class="demo" id="demo" aria-label="Interactive: reasoning cost over rotation angle under four accounts">
+        <div class="dq"><span class="tag">Try it</span><span>Pick an account of the cost curve, then add an angle-independent difficulty such as image noise.</span><span class="illus">Illustrative curves</span></div>
+        <div class="ctl" id="demo-ctl"></div>
+        <div id="demo-plot"></div>
+        <div class="acct-key"><span style="--c:#0b2545">Easier items</span><span class="d" style="--c:#0072B2">Harder items</span></div>
+        <p class="demo-note" id="demo-note">&nbsp;</p>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="num" data-to="4">4</div><div class="lbl">rival accounts of one rising cost curve</div></div>
+        <div class="stat"><div class="num" data-to="5">5</div><div class="lbl">tests, each adapted from a human experiment</div></div>
+        <div class="stat"><div class="num" data-to="4">4</div><div class="lbl">rungs on a ladder that ties each claim to its tests</div></div>
+        <div class="stat"><div class="num">0</div><div class="lbl">rungs that license &ldquo;analog&rdquo; or &ldquo;human-like&rdquo;</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Venue -->
+<section class="section" id="venue" style="padding-top:2rem;padding-bottom:2rem">
+  <div class="container reveal">
+    <div class="nips-band">
+      <div class="in">
+        <div class="logo" style="display:grid;place-items:center;height:76px;border-radius:12px;background:#eaf2fb;color:#0b2545;font-family:'Google Sans',sans-serif;font-weight:700;font-size:1.3rem;line-height:1.1">GSR-VLM<br><small style="font-size:.72rem;font-weight:600">AAAI 2027</small></div>
+        <div>
+          <div class="k">AAAI 2027 workshop &middot; Paper #5</div>
+          <h2>Accepted at the <a href="https://gsr-vlm.org" target="_blank" rel="noopener">AAAI 2027 Workshop on Geometric &amp; Spatial Reasoning in Vision-Language Models</a></h2>
+          <p>The program chairs accepted the paper for the GSR-VLM workshop at AAAI 2027 in Montr&eacute;al. The poster template and the oral presentation schedule will follow from the chairs, and this page will add both.</p>
+          <div class="meta"><span><i class="fas fa-check-circle"></i>Decision: Accept</span><span><i class="fas fa-map-marker-alt"></i>Montr&eacute;al, Canada</span><span><i class="fas fa-clock"></i>Poster and oral details to come</span></div>
+        </div>
+        <div class="go">
+          <a class="p" href="https://gsr-vlm.org" target="_blank" rel="noopener"><i class="fas fa-globe"></i> GSR-VLM workshop</a>
+          <a class="s" href="#tests"><i class="fas fa-vial"></i> The five tests</a>
+          <a class="s" href="#BibTeX"><i class="fas fa-quote-right"></i> Cite</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TL;DR -->
+<section class="section is-tint" id="tldr">
+  <div class="container reveal">
+    <div class="tldr-card">
+      <div class="hd"><i class="fas fa-lightbulb"></i> Why cost curves?</div>
+      <div class="bd">
+        <p>Vision-language models now take mental rotation tests, and papers describe them in the language of imagery. Accuracy cannot support a claim that a model simulates space, because a feature match, a coordinate calculation and an image-like transformation can all reach the same answers.</p>
+        <p>Shepard and Metzler gave psychology a second dependent variable: response time grew linearly with the angle between two shapes. For models that reason before answering, the number of reasoning tokens gives a measurable counterpart. Psychology also learned that a slope alone does not settle the question, and we adopt both its method and its objections.</p>
+        <p class="key"><b class="k">TL;DR</b>When a paper claims a spatial mechanism, it should report <b>cost over a controlled transformation magnitude</b>, run <b>tests that exclude the rivals</b> of that curve, and <b>limit the claim</b> to the rung those tests support. A steep curve is a description, not a merit.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Four accounts -->
+<section class="section" id="accounts">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Rivals</span><h2 class="title is-3">Four accounts of one slope</h2></div>
+    <div class="sites" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="site" style="--c:#0b2545;--k:#fff"><div class="n"><i class="fas fa-shoe-prints"></i></div><h3>Stepwise update</h3><p>Each increment of angle needs one more update to a represented state, image-like or a list of coordinates.</p></div>
+      <div class="site" style="--c:#0072B2;--k:#fff"><div class="n"><i class="fas fa-comment-dots"></i></div><h3>Narration</h3><p>Trace length follows a learned way of describing the task. No state is updated.</p></div>
+      <div class="site" style="--c:#D55E00;--k:#fff"><div class="n"><i class="fas fa-redo"></i></div><h3>Retry</h3><p>The model repeats a fixed-cost attempt until it accepts an answer, so cost follows difficulty.</p></div>
+      <div class="site" style="--c:#009E73;--k:#fff"><div class="n"><i class="fas fa-bolt"></i></div><h3>Direct</h3><p>A forward pass or a single tool call solves the item at constant visible cost.</p></div>
+    </div>
+    <div class="fig-card" style="margin-top:1.2rem">
+      <img class="zoomable" src="static/images/figure1.png" alt="Figure 1: (a) four rival accounts of cost over rotation angle; (b) crossing angle with an angle-independent difficulty factor gives parallel lines for stepwise update and a fan for retry, and retry cost is one function of accuracy; (c) predicted outcomes of tests T1 to T5 for each account">
+      <p class="description"><b>Figure 1, drawn with hypothetical curves and no measured data.</b> (a) Four rival accounts of cost over rotation angle; narration can copy the stepwise curve. (b) Crossing angle with an angle-independent difficulty: stepwise stages give parallel lines, retries give a fan, and retry cost depends on accuracy alone. (c) Predicted test outcomes. Click to zoom.</p>
+    </div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>Even in people, a linear curve need not mean continuous rotation: Khazoum et al. found a few ballistic joystick actions can produce it. So the paper speaks of <b>stepwise state update</b>, a claim about sequential dependence, and leaves the representational format open.</span></div>
+  </div>
+</section>
+
+<!-- Retry analysis -->
+<section class="section is-tint" id="retry">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Analysis</span><h2 class="title is-3">A rising curve with no per-degree work</h2></div>
+    <div class="formula">
+      <div class="eq">E[<i>C</i> | <i>m</i>, <i>d</i>] = <i>a</i> + <i>k</i> / ( <i>p</i>(<i>m</i>) &middot; <i>q</i>(<i>d</i>) )</div>
+      <p><b>Retry.</b> Each independent attempt costs <i>k</i> and succeeds with probability <i>p</i>(<i>m</i>)<i>q</i>(<i>d</i>), where <i>m</i> is the angle and <i>d</i> an angle-independent difficulty. Cost rises with angle whenever <i>p</i> falls, although no step corresponds to a degree.</p>
+      <p><b>Check 1, interaction.</b> Crossing two angles with two difficulties gives a positive interaction contrast <i>I</i> under retry (a fan) and <i>I</i> = 0 for two additive stages (parallel lines), in the logic of Sternberg&rsquo;s additive-factors method.</p>
+      <p><b>Check 2, matched accuracy.</b> With a cap of <i>K</i> attempts, retry cost is one function of accuracy, so two cells with equal accuracy have equal cost (&Delta; = 0). A stepwise process gives &Delta; &ne; 0.</p>
+    </div>
+    <div class="takeaway" style="margin-top:1.1rem"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>Use the <b>Retry</b> and <b>Stepwise</b> buttons in the explorer at the top with harder items switched on: the fan and the parallel lines appear on the same axes.</span></div>
+  </div>
+</section>
+
+<!-- Tests -->
+<section class="section" id="tests">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">Five tests, each from a human experiment</h2></div>
+    <div class="tm" id="tm">
+      <table>
+        <thead><tr><th>Test</th><th>Stepwise</th><th>Narration</th><th>Retry</th><th>Direct</th></tr></thead>
+        <tbody id="tm-body"></tbody>
+      </table>
+      <div class="tm-note" id="tm-note">&nbsp;</div>
+      <div class="tm-key"><span><span class="dot p" style="width:12px;height:12px;display:inline-block;border-radius:50%;background:#0b2545"></span> passes</span><span><span style="width:12px;height:12px;display:inline-block;border-radius:50%;border:2px solid #0b2545"></span> fails</span><span><b style="color:#8a96a6">?</b> not constrained</span><span>T5 needs trace or hidden-state access</span></div>
+    </div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>Each test returns pass, fail or inconclusive under rules fixed before results are computed, and an inconclusive test does not advance a claim. <b>T5 tests use, not mention</b>: a trace can name intermediate angles without using them.</span></div>
+  </div>
+</section>
+
+<!-- Ladder -->
+<section class="section is-tint" id="ladder">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">A ladder for claims</h2></div>
+    <div class="ladder">
+      <div class="ld-tests" id="ld-tests">
+        <h3>Which tests did the model pass?</h3>
+        <div id="ld-boxes"></div>
+        <div class="ld-presets" id="ld-presets"></div>
+      </div>
+      <div>
+        <div class="rungs" id="rungs">
+          <div class="rung" data-r="0"><div class="lg-n">Rung 0 &middot; accuracy only</div><div class="lg-q">&ldquo;The model solves the task at these angles.&rdquo;</div><div class="lg-r">A correct model with flat cost sits here and is not deficient.</div></div>
+          <div class="rung" data-r="1"><div class="lg-n">Rung 1 &middot; nonzero slope</div><div class="lg-q">&ldquo;Cost tracks magnitude.&rdquo;</div><div class="lg-r">Needs a slope whose interval excludes zero.</div></div>
+          <div class="rung" data-r="2"><div class="lg-n">Rung 2 &middot; T1 to T3 passed</div><div class="lg-q">&ldquo;Cost is tied to transformation demand beyond difficulty.&rdquo;</div><div class="lg-r">Fold, task specificity and matched accuracy.</div></div>
+          <div class="rung" data-r="3"><div class="lg-n">Rung 3 &middot; T4 and T5 also passed</div><div class="lg-q">&ldquo;The evidence favors stepwise state update over the named rivals.&rdquo;</div><div class="lg-r">Belief and image, then the causal interim-state test.</div></div>
+        </div>
+        <div class="never"><i class="fas fa-ban"></i> No rung licenses &ldquo;analog&rdquo; or &ldquo;human-like&rdquo;, which would need evidence of another kind.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contract -->
+<section class="section" id="contract">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Method</span><h2 class="title is-3">A measurement contract</h2></div>
+    <div class="contrib" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <div class="cc"><span class="id">Magnitude</span><h3>A controlled angle</h3><p>The smallest rotation angle between two poses, on a grid fixed in advance, with the same objects at every angle.</p></div>
+      <div class="cc"><span class="id">Cost</span><h3>Reasoning tokens</h3><p>Tokens before the final answer on one trial, treated as a behavior and not as computation. Tool calls are reported separately; wall-clock time is excluded.</p></div>
+      <div class="cc"><span class="id">Slope</span><h3>Relative, with intervals</h3><p>Median cost per degree with a bootstrap over stimuli, divided by cost at zero angle so models can be compared. Only bins above chance count.</p></div>
+      <div class="cc"><span class="id">Budget</span><h3>Fixed and reported</h3><p>Trials that hit the limit are right-censored and kept. Bins that are more than half censored become lower bounds.</p></div>
+      <div class="cc"><span class="id">Observability</span><h3>What each model allows</h3><p>A hosted model with only a token count supports T1 to T4. For a latent reasoner the slope is unidentified, and a flat curve says nothing.</p></div>
+      <div class="cc"><span class="id">Loophole</span><h3>No slope leaderboards</h3><p>A developer could train a model to produce the curve, so use held-out objects, undisclosed instructions and the causal part of T5.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- X vs Y -->
+<section class="section is-tint" id="xy">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Worked example</span><h2 class="title is-3">Two models, one accuracy table</h2></div>
+    <p class="same">Two hypothetical models have identical accuracy at every angle, and both show positive slopes. The accuracy table calls them equal. The tests do not.</p>
+    <div class="xy">
+      <div class="m" style="--c:#0072B2">
+        <h3>Model X</h3>
+        <ul>
+          <li><i class="fas fa-times-circle" style="color:#D55E00"></i>Slope vanishes under the one-step instruction</li>
+          <li><i class="fas fa-times-circle" style="color:#D55E00"></i>Slope persists with shuffled pixels</li>
+        </ul>
+        <div class="verdict"><i class="fas fa-comment-dots"></i> Rung 1: traces read as narration</div>
+      </div>
+      <div class="m" style="--c:#009E73">
+        <h3>Model Y</h3>
+        <ul>
+          <li><i class="fas fa-check-circle" style="color:#009E73"></i>Slope folds at 180 degrees</li>
+          <li><i class="fas fa-check-circle" style="color:#009E73"></i>Appears only in the mirror judgment</li>
+          <li><i class="fas fa-check-circle" style="color:#009E73"></i>Differs at matched accuracy</li>
+          <li><i class="fas fa-check-circle" style="color:#009E73"></i>Survives the instruction, disappears with shuffled pixels</li>
+        </ul>
+        <div class="verdict"><i class="fas fa-shoe-prints"></i> Rung 2 until T5 is run</div>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:1.1rem"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>We would expect X and Y to differ on composed rotations and unseen object families. The paper proposes this transfer test as the way its thesis could fail.</span></div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section" id="abstract">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Paper</span><h2 class="title is-3">Abstract</h2></div>
+    <div class="prose has-text-justified"><p>Vision-language models now sit mental rotation tests and are described in the language of imagery. We argue that a claim that such a model simulates, imagines or mentally transforms space should rest on how its reasoning cost changes with the size of a controlled transformation, and on tests that exclude the rival explanations of that change. Accuracy cannot support such a claim, because different processes can produce the same accuracy curve. A rising cost curve cannot support it alone either, because a model may narrate a rotation, or retry a hard item, without updating any spatial state. We adapt mental chronometry to transformation tasks by specifying a measurement contract, four rival accounts, five tests and a ladder that ties each permitted claim to the tests it has passed. A short analysis shows that fixed-cost retries produce a rising curve with no per-degree work, and gives two checks that separate this account from stepwise updating. The proposal applies only to mechanism claims and treats a steep curve as a description, not a merit.</p></div>
+    <div class="takeaway" style="margin-top:1rem"><span class="icon"><i class="fas fa-info-circle"></i></span><span>This is a position paper. It proposes the evaluation and reports no model runs; every curve on this page is illustrative.</span></div>
+  </div>
+</section>
+
+<!-- BibTeX -->
+<section class="section is-tint" id="BibTeX">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Cite</span><h2 class="title is-3">BibTeX</h2></div>
+    <p class="bib-status">Accepted at the AAAI 2027 Workshop on Geometric &amp; Spatial Reasoning in Vision-Language Models (GSR-VLM).</p>
+    <div class="bib-wrap">
+      <button class="copy-btn" type="button" data-copy="bibtex"><i class="far fa-copy"></i> Copy</button>
+      <pre><code id="bibtex">@inproceedings{roy2027mentalchronometry,
+  title     = {Mental Chronometry for Vision-Language Models: Claims of
+               Spatial Simulation Need Controlled Cost Curves},
+  author    = {Roy, Tirtho and Bhattacharjee, Ushashi},
+  booktitle = {AAAI 2027 Workshop on Geometric and Spatial Reasoning in
+               Vision-Language Models (GSR-VLM)},
+  year      = {2027}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- Team -->
+<section class="section" id="team">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">People</span><h2 class="title is-3">Team</h2></div>
+    <div class="team">
+      <div class="member"><a href="https://tirtho149.github.io/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Tirtho.png" alt="Tirtho Roy"></div><div class="nm">Tirtho Roy</div></a><div class="af">Iowa State University</div><div class="links2"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://scholar.google.com/citations?user=v1y3XMUAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar"><i class="ai ai-google-scholar"></i></a></div></div>
+      <div class="member"><a href="https://www.linkedin.com/in/ushashi-bhattacharjee/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Ushashi.png" alt="Ushashi Bhattacharjee"></div><div class="nm">Ushashi Bhattacharjee</div></a><div class="af">Iowa State University</div><div class="links2"><a href="https://scholar.google.com/citations?user=nE0JzCEAAAAJ&amp;hl=en" target="_blank" rel="noopener" aria-label="Google Scholar"><i class="ai ai-google-scholar"></i></a></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <p>This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page. This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="static/js/ui.js"></script>
+<script src="static/js/site.js"></script>
+</body>
+</html>

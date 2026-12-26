@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mental-chronometry.github.io/sitemap.xml
